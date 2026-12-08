@@ -5,6 +5,8 @@ from ipaddress import ip_address, ip_network
 import json
 from pathlib import Path
 import re
+import subprocess
+import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / 'skill/network-engineer'
@@ -12,13 +14,13 @@ SKILL = ROOT / 'skill/network-engineer'
 
 def sha(p): return hashlib.sha256(p.read_bytes()).hexdigest()
 def inventory():
-    return {str(p.relative_to(SKILL)): sha(p) for p in sorted(SKILL.rglob('*')) if p.is_file()}
+    return {str(p.relative_to(SKILL)): sha(p) for p in sorted(SKILL.rglob('*')) if p.is_file() and '__pycache__' not in p.parts and p.suffix != '.pyc'}
 
 
 def check():
     manifest = json.loads((ROOT / 'release-manifest.json').read_text())
     assert manifest['name'] == 'network-engineer' and manifest['files'] == inventory()
-    assert len(manifest['files']) == 6
+    assert len(manifest['files']) == 7
     text = (SKILL / 'SKILL.md').read_text()
     assert text.startswith('---\nname: network-engineer\n') and '\ndescription: ' in text
     assert len(text.split()) < 900
@@ -58,6 +60,25 @@ def check():
     assert all(n.subnet_of(parent) for n in pools)
     assert all(not n.overlaps(m) for i, n in enumerate(pools) for m in pools[i + 1:])
     assert all(n.num_addresses - 2 >= z['peak_hosts'] for n, z in zip(pools, design['zones']))
+    helper = SKILL / 'scripts/network_math.py'
+    def calculate(mode, data, expected_code=0):
+        run = subprocess.run([sys.executable, '-B', '-I', str(helper), mode], input=json.dumps(data), capture_output=True, text=True)
+        assert run.returncode == expected_code, run.stdout
+        return json.loads(run.stdout)
+    sample = {'destination': '192.0.2.25', 'routes': [{'prefix': '0.0.0.0/0', 'ad': 1}, {'prefix': '192.0.2.0/24', 'ad': 200}]}
+    assert calculate('routes', sample)['prefix_length'] == 24
+    assert calculate('routes', {**sample, 'exclude_prefixes': ['192.0.2.0/24']})['prefix_length'] == 0
+    equal = calculate('routes', {'destination': '192.0.2.25', 'routes': [{'prefix': '192.0.2.0/24', 'ad': 1}, {'prefix': '192.0.2.0/24', 'ad': 200}]})
+    assert equal['same_prefix_multiple_installed_entries'] and len(equal['selected_longest_prefix_routes']) == 2
+    assert calculate('routes', {'destination': '2001:db8:1::5', 'routes': [{'prefix': '::/0'}, {'prefix': '2001:db8:1::/64'}]})['prefix_length'] == 64
+    assert calculate('routes', {'destination': '198.51.100.8', 'routes': [{'prefix': '192.0.2.0/24'}]})['selected_longest_prefix_routes'] == []
+    assert 'error' in calculate('routes', {'destination': '192.0.2.25', 'routes': [{'prefix': '192.0.2.0/24', 'ad': True}]}, 2)
+    capacity = calculate('subnets', {'parent': '198.18.0.0/15', 'allocations': [{'zone': 'example', 'cidr': '198.18.10.0/24', 'required_endpoints': 90}]})
+    assert capacity['parent_total_addresses'] == 131072 and capacity['all_endpoint_counts_fit']
+    assert capacity['allocations'][0]['usable_addresses_including_gateway'] == 254 and capacity['allocations'][0]['endpoint_capacity_after_reservations'] == 253
+    assert capacity['allocations'][0]['spare_after_required_endpoints'] == 163
+    assert 'error' in calculate('subnets', {'parent': '198.18.0.0/15', 'allocations': [{'zone': 'a', 'cidr': '198.18.10.0/24', 'required_endpoints': 3}, {'zone': 'b', 'cidr': '198.18.10.128/25', 'required_endpoints': 3}]}, 2)
+    assert not calculate('subnets', {'parent': '198.18.0.0/15', 'allocations': [{'zone': 'a', 'cidr': '198.18.10.0/30', 'required_endpoints': 3}]})['all_endpoint_counts_fit']
     # Publish only this explicit original source set; no backup/config/images.
     allowed = {'.gitignore', 'LICENSE', 'README.md', 'release-manifest.json', 'scripts/check.py',
                'scripts/install.py', 'scripts/test_install.py', 'tests/cases.json', 'tests/ACCEPTANCE.md'}
@@ -73,7 +94,7 @@ def check():
             assert not re.search(r'-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|API_SERVER_KEY\s*=\s*[^\s]+', raw)
             assert not re.search(r'/Users/[A-Za-z0-9_-]+/', raw)
     assert actual == allowed, {'unexpected': sorted(actual - allowed), 'missing': sorted(allowed - actual)}
-    return {'passed': True, 'skill_files': 6, 'public_files_reviewed': len(actual),
+    return {'passed': True, 'skill_files': 7, 'public_files_reviewed': len(actual), 'math_helper_checks': 9,
             'known_good_routing_and_return_fixture': True, 'known_good_fw4_transit_fixture': True,
             'known_good_design_capacity_and_nonoverlap': True, 'model_calls': 0,
             'live_device_access': False, 'behavioral_acceptance_implied': False}

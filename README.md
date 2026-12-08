@@ -2,9 +2,9 @@
 
 A reusable Hermes skill for evidence-led Cisco and Linux/OpenWrt troubleshooting and network design review. It traces forward and return paths, separates facts from hypotheses, diagnoses before changes, and explains verification, rollback and design tradeoffs.
 
-**Status: development candidate 0.1.0-rc1.** Local fixed-fixture checks and actual Hermes behavioral acceptance are separate. See [tests/ACCEPTANCE.md](tests/ACCEPTANCE.md) for the frozen three-case gate. No live Cisco/OpenWrt lab is implied by synthetic transcript tests. This project does not certify general LLM reliability or replace an operator's judgment.
+**Status: development candidate 0.1.0-rc2; not accepted.** The first three actual Hermes cases failed. One bounded correction adds read-only route/subnet arithmetic and tighter literal-evidence/mode checks; a single fresh three-case rerun remains. See [tests/RESULTS.md](tests/RESULTS.md) and the frozen [tests/ACCEPTANCE.md](tests/ACCEPTANCE.md). No live Cisco/OpenWrt lab is implied by synthetic transcript tests. This project does not certify general LLM reliability or replace an operator's judgment.
 
-The skill is plain Markdown with supporting references. No runtime packages, network access, models, device images, plugins or configuration changes are installed. It works with existing tool access; it does not grant live-device authorization. Sillygoose keeps gpt-oss:20b as its main model and Gemma for vision.
+The skill contains Markdown references and one read-only Python-standard-library calculator. No runtime packages, network access, models, device images, plugins or configuration changes are installed. It works with existing tool access; it does not grant live-device authorization. Sillygoose keeps gpt-oss:20b as its main model and Gemma for vision.
 
 ## Use
 
@@ -18,7 +18,7 @@ For design work, give requirements, trust zones, addressing, hardware constraint
 
 ## Install a reviewed revision on the host
 
-Clone the public project on the **host**, inspect its files and choose a complete 40-character commit SHA from the repository's history. The installer performs no network calls and copies only the six skill Markdown files. Tests and expected answers are not installed.
+Clone the public project on the **host**, inspect its files and choose a complete 40-character commit SHA from the repository's history. The installer performs no network calls and copies only the six skill Markdown files and the read-only calculator. Tests and expected answers are not installed.
 
 ```sh
 git clone https://github.com/Penguin-Dev93/hermes-network-engineer.git
@@ -50,7 +50,9 @@ Add `--apply` to remove only that matching installation. Rollback refuses change
 
 ## Checks and references
 
-`python3 scripts/check.py` uses only the Python standard library. It checks the complete public file set and installable manifest, relative links, independent longest-prefix/forward-return fixture facts, input-versus-forward policy conditions and design address capacity/non-overlap. `python3 scripts/test_install.py` checks temporary-profile installation, refusal and rollback after the repository has a commit. No device access or model call is made by either script.
+`python3 scripts/check.py` uses only the Python standard library. It checks the complete public file set and installable manifest, relative links, independent longest-prefix/forward-return fixture facts, input-versus-forward policy conditions and design address capacity/non-overlap. Nine calculator checks cover prefix choice/counterfactual removal, same-prefix retention, IPv6, missing routes, invalid numbers, endpoint capacity, overlap and undersized pools. `python3 scripts/test_install.py` checks temporary-profile installation, refusal and rollback after the repository has a commit. No device access or model call is made by either script.
+
+The installed calculator takes JSON on stdin in `routes` or `subnets` mode and prints JSON. It performs no device/packet/file/network operations. Routes must already be installed; it does not simulate protocol convergence, hardware forwarding or live connectivity. Subnet sizing covers ordinary IPv4 LANs, reserves a gateway address by default and keeps total/usable/endpoint/spare counts separate. Correct arithmetic does not certify the model's diagnosis or recommendations.
 
 The three actual Hermes tests use fresh sessions and evaluator-only expected outcomes. All three must pass; no fabricated execution, evidence or applied-fix claims are accepted. At most one correction batch and six case reservations are allowed for the initial Sillygoose acceptance. Failed evidence is retained; further features belong in a separate backlog.
 

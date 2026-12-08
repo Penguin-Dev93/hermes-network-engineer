@@ -1,12 +1,13 @@
 {
   "name": "network-engineer",
-  "version": "0.1.0-rc1",
+  "version": "0.1.0-rc2",
   "files": {
-    "SKILL.md": "a2c2370f38cc10fbbef8b5406db657a1afcfc0257a2cab5ab92f95c8a3d660d3",
-    "references/cisco.md": "2eb5f4f536f144e9ba78b0cc7ff2034be005fb62ef748bf564465ae6cd70a348",
-    "references/design-review.md": "0e03de10971e173c1a3a43c7b6ba8393b268173581caff062762ca93a43526ca",
-    "references/linux-openwrt.md": "44b61d131f46b5ac5a853b7579488c48f697a0945d4ffc0a6af2e255d6a93868",
+    "SKILL.md": "2ff35d60d3e272be6a10af41280d939ab1210b4def3bfbe36ce77f518fde4fa0",
+    "references/cisco.md": "e454c224f6c26cd1d4371e409a86d8373b3fb4360d3c2af1ed5bd1b41171e228",
+    "references/design-review.md": "c8769f89329bcb6f5f451271fa8985842f36f3fb423410401435d6df1bdbe370",
+    "references/linux-openwrt.md": "adc211a04dc9e9a9f6272a88732e4ae71b467e156bddc12d2e43ac55ac25cdaf",
     "references/packet-flow.md": "f9e8999204f25d7d5284b827b211f7538ae58cafddb3fb430c5278f550a0f2be",
-    "references/sources.md": "05bf1ef8674aa9cd60658132dacdf508245e4f061462aaeda1d99419043af53b"
+    "references/sources.md": "05bf1ef8674aa9cd60658132dacdf508245e4f061462aaeda1d99419043af53b",
+    "scripts/network_math.py": "905c8f86f1c6a39ada218441fc3e218d2d5be7325d99f2f323ddb8eb2750a96a"
   }
 }

@@ -29,7 +29,7 @@ def payload(revision):
     require(raw == (ROOT / 'release-manifest.json').read_bytes(), 'Manifest has uncommitted changes')
     manifest = json.loads(raw); require(manifest['name'] == 'network-engineer')
     expected = {'SKILL.md', 'references/packet-flow.md', 'references/cisco.md',
-                'references/linux-openwrt.md', 'references/design-review.md', 'references/sources.md'}
+                'references/linux-openwrt.md', 'references/design-review.md', 'references/sources.md', 'scripts/network_math.py'}
     require(set(manifest['files']) == expected)
     result = {}
     for name, digest in manifest['files'].items():
@@ -95,14 +95,14 @@ def rollback(home, revision, receipt_path, apply=False):
     require(report['files'] == expected)
     files = {str(p.relative_to(target)) for p in target.rglob('*') if p.is_file()}
     require(files == set(expected), 'Extra/missing files prevent rollback')
-    require({str(p.relative_to(target)) for p in target.rglob('*') if p.is_dir()} == {'references'}, 'Extra directories prevent rollback')
+    require({str(p.relative_to(target)) for p in target.rglob('*') if p.is_dir()} == {'references', 'scripts'}, 'Extra directories prevent rollback')
     for name, digest in expected.items():
         p = target / name; safe(p); require(sha(p.read_bytes()) == digest, 'Changed file; preserve later edits')
     result = {'rollback_preflight_passed': True, 'removed': False, 'target': str(target), 'revision': revision}
     if apply:
         for name, digest in expected.items():
             p = target / name; safe(p); require(sha(p.read_bytes()) == digest); p.unlink()
-        (target / 'references').rmdir(); target.rmdir(); result['removed'] = True
+        (target / 'references').rmdir(); (target / 'scripts').rmdir(); target.rmdir(); result['removed'] = True
     return result
 
 
