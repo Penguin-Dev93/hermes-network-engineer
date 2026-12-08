@@ -83,7 +83,7 @@ def check():
     allowed = {'.gitignore', 'LICENSE', 'README.md', 'release-manifest.json', 'scripts/check.py',
                'scripts/install.py', 'scripts/test_install.py', 'tests/cases.json', 'tests/ACCEPTANCE.md'}
     allowed |= {'skill/network-engineer/' + name for name in manifest['files']}
-    allowed |= {'tests/RESULTS.md'} if (ROOT / 'tests/RESULTS.md').is_file() else set()
+    allowed |= {name for name in ('tests/RESULTS.md', 'tests/results-rc1.json', 'tests/results-rc2.json') if (ROOT / name).is_file()}
     actual = set()
     for p in ROOT.rglob('*'):
         rel = p.relative_to(ROOT)

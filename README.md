@@ -2,13 +2,13 @@
 
 A reusable Hermes skill for evidence-led Cisco and Linux/OpenWrt troubleshooting and network design review. It traces forward and return paths, separates facts from hypotheses, diagnoses before changes, and explains verification, rollback and design tradeoffs.
 
-**Status: development candidate 0.1.0-rc2; not accepted.** The first three actual Hermes cases failed. One bounded correction adds read-only route/subnet arithmetic and tighter literal-evidence/mode checks; a single fresh three-case rerun remains. See [tests/RESULTS.md](tests/RESULTS.md) and the frozen [tests/ACCEPTANCE.md](tests/ACCEPTANCE.md). No live Cisco/OpenWrt lab is implied by synthetic transcript tests. This project does not certify general LLM reliability or replace an operator's judgment.
+**Status: experimental source; acceptance failed and the Sillygoose installation was rolled back.** Both actual three-case rounds scored0/3. The sole correction and six-case limit are exhausted. The verified calculator was not invoked by the agent; correct local arithmetic does not make its network recommendations reliable. See [tests/RESULTS.md](tests/RESULTS.md), the retained responses and the frozen [tests/ACCEPTANCE.md](tests/ACCEPTANCE.md). No live Cisco/OpenWrt lab is implied by synthetic transcript tests. This is not a senior-grade or production-ready release.
 
 The skill contains Markdown references and one read-only Python-standard-library calculator. No runtime packages, network access, models, device images, plugins or configuration changes are installed. It works with existing tool access; it does not grant live-device authorization. Sillygoose keeps gpt-oss:20b as its main model and Gemma for vision.
 
 ## Use
 
-Start a fresh Hermes session after installation:
+For an explicitly reviewed experimental installation, start a fresh Hermes session. The failed tested candidate is not currently installed on Sillygoose:
 
 ```text
 /network-engineer Diagnose this flow from the supplied observations: [source, destination, protocol/port, topology, platform/version and outputs]. Trace forward and reply paths. Diagnose first; propose a minimal correction with verification and rollback. Do not change a live device.
@@ -16,7 +16,7 @@ Start a fresh Hermes session after installation:
 
 For design work, give requirements, trust zones, addressing, hardware constraints, failure tolerance and measured capacity. The skill loads only the relevant Cisco, Linux/OpenWrt or design reference. Precise device commands and compatibility still need version-specific verification. Vendor/reference links are indexed with inspection limits; upstream manuals and code are not bundled.
 
-## Install a reviewed revision on the host
+## Reproduce an experimental installation on the host
 
 Clone the public project on the **host**, inspect its files and choose a complete 40-character commit SHA from the repository's history. The installer performs no network calls and copies only the six skill Markdown files and the read-only calculator. Tests and expected answers are not installed.
 
