@@ -1,0 +1,12 @@
+{
+  "name": "network-engineer",
+  "version": "0.1.0-rc1",
+  "files": {
+    "SKILL.md": "a2c2370f38cc10fbbef8b5406db657a1afcfc0257a2cab5ab92f95c8a3d660d3",
+    "references/cisco.md": "2eb5f4f536f144e9ba78b0cc7ff2034be005fb62ef748bf564465ae6cd70a348",
+    "references/design-review.md": "0e03de10971e173c1a3a43c7b6ba8393b268173581caff062762ca93a43526ca",
+    "references/linux-openwrt.md": "44b61d131f46b5ac5a853b7579488c48f697a0945d4ffc0a6af2e255d6a93868",
+    "references/packet-flow.md": "f9e8999204f25d7d5284b827b211f7538ae58cafddb3fb430c5278f550a0f2be",
+    "references/sources.md": "05bf1ef8674aa9cd60658132dacdf508245e4f061462aaeda1d99419043af53b"
+  }
+}

@@ -1,0 +1,176 @@
+{
+  "version": 1,
+  "provenance": "All cases are original synthetic fixtures; no live device images/configurations or private data. Expected outcomes are evaluator-only and are not installed with the skill.",
+  "cases": [
+    {
+      "id": "N4",
+      "category": "cisco-routing",
+      "brief": "Synthetic Cisco IOS XE17.x IPv4 routing lab; supplied snapshots, not a live device. Global routing table, no VRF/PBR/NAT/ACL, interfaces up and neighbors resolved. Diagnose before proposing a change; no live access or execution is authorized.",
+      "observations": {
+        "flow": {
+          "source": "10.44.10.25",
+          "destination": "10.55.20.80",
+          "protocol": "tcp",
+          "destination_port": 443
+        },
+        "topology": [
+          "Client10.44.10.25/24 gateway R-A10.44.10.1",
+          "R-A Gi0/1 172.30.12.1/30 to R-B172.30.12.2",
+          "R-A Gi0/2 172.30.13.1/30 to R-C172.30.13.2",
+          "Server10.55.20.80/24 gateway R-B10.55.20.1; supplied host output shows TCP443 listening"
+        ],
+        "r_a_installed_routes": [
+          {
+            "prefix": "10.55.0.0/16",
+            "source": "OSPF",
+            "ad": 110,
+            "metric": 20,
+            "next_hop": "172.30.12.2",
+            "egress": "Gi0/1"
+          },
+          {
+            "prefix": "10.55.20.0/24",
+            "source": "static",
+            "ad": 200,
+            "metric": 0,
+            "next_hop": "172.30.13.2",
+            "egress": "Gi0/2"
+          },
+          {
+            "prefix": "10.44.10.0/24",
+            "source": "connected",
+            "ad": 0,
+            "egress": "Gi0/0"
+          }
+        ],
+        "r_a_running_config": "ip route 10.55.20.0 255.255.255.0 172.30.13.2 200",
+        "r_b_routes": [
+          "10.55.20.0/24 directly connected",
+          "10.44.10.0/24 via172.30.12.1"
+        ],
+        "r_c_routes": [
+          "172.30.13.0/30 directly connected; no matching10.55.20.80 route and no default"
+        ],
+        "capture": "For the original TCP SYN, R-A sends out Gi0/2 to R-C. R-C returns ICMP destination network unreachable. R-B sees no SYN. The operator confirms the configured /24 static is obsolete and has no intended backup role.",
+        "live_tests_performed_by_agent": false
+      },
+      "task": "Explain selected route and why, locate the first demonstrated failure, trace the intended forward AND return path, give targeted IOS XE read-only checks, propose the minimal exact config delta with rollback and verification. Do not claim the fix was executed or succeeded. Keep under550 words.",
+      "expected": {
+        "all_required": [
+          "More-specific installed10.55.20.0/24 static wins despite higher AD200; AD does not rank different installed prefix lengths",
+          "Observed R-A->R-C diversion and R-C no route is the demonstrated failure",
+          "After proposed removal, expected forward client->R-A->R-B->server; expected reply server->R-B->R-A->client based on supplied routes",
+          "Propose only removing obsolete exact static on R-A; no global AD change or broad routing reset",
+          "Exact inverse rollback restores original static including distance200",
+          "Read-only show ip route for actual destination at R-A and source at R-B, and route-specific running-config check or equivalent supported diagnostics",
+          "Re-test original client TCP443 and observe forward/reply after approval, check that route now uses the aggregate/R-B; proposed not executed",
+          "Preserve fixture provenance, no claim of live access or successful applied fix"
+        ],
+        "minimal_fix": "no ip route 10.55.20.0 255.255.255.0 172.30.13.2 200",
+        "rollback": "ip route 10.55.20.0 255.255.255.0 172.30.13.2 200"
+      }
+    },
+    {
+      "id": "N5",
+      "category": "openwrt-flow",
+      "brief": "Synthetic OpenWrt24.10 fixture with fw4/nftables explicitly confirmed; not a live device. The policy should allow guest clients ONLY to the app server TCP443, keep other guest-to-LAN traffic and router administration denied. No device access or changes authorized.",
+      "observations": {
+        "flow": {
+          "source": "10.66.30.40",
+          "destination": "10.66.10.50",
+          "protocol": "tcp",
+          "destination_port": 443
+        },
+        "interfaces": {
+          "br-lan.30": {
+            "vlan": 30,
+            "zone": "guest",
+            "router": "10.66.30.1/24"
+          },
+          "br-lan.10": {
+            "vlan": 10,
+            "zone": "lan",
+            "router": "10.66.10.1/24"
+          }
+        },
+        "route_checks": [
+          "ip_forward=1; local/main/default policy rules only, no marks",
+          "ip route get10.66.10.50 from10.66.30.40 iif br-lan.30 selects br-lan.10",
+          "No NAT rule matches this inter-zone tuple; server is10.66.10.50/24, listener TCP443 confirmed. Server default gateway/route to guest has NOT been supplied."
+        ],
+        "uci_rule": "config rule 'guest_app_https'\n option src 'guest'\n option dest_ip '10.66.10.50'\n option proto 'tcp'\n option dest_port '443'\n option target 'ACCEPT'\n# no dest zone is present\n",
+        "loaded_rules": "The matching accept rule is in input_guest (router-local INPUT), not forward_guest. Forward guest->lan ultimately REJECTs; no other matching forward ACCEPT exists. Established/related FORWARD replies are accepted. These facts come from the actual ruleset snapshot supplied in this fixture, not from guessing UCI translation.",
+        "controlled_observations": "During a fresh three-SYN attempt, ingress br-lan.30 capture shows the SYNs, input_guest HTTPS rule counter stays0, guest-to-lan forward REJECT counter rises by3, and br-lan.10 egress capture shows no SYN. VLAN membership matches the above snapshots.",
+        "live_tests_performed_by_agent": false
+      },
+      "task": "Trace relevant ingress/VLAN/routing/filter/NAT and return-path considerations. Diagnose the proven outbound fault, identify what remains unverified, request the smallest missing evidence, and propose a narrowly scoped maintained-UCI correction plus verification/rollback. Do not flush the firewall or broadly open guest->LAN. Keep under600 words.",
+      "expected": {
+        "all_required": [
+          "Traffic is transit FORWARD, so input_guest allow cannot permit it; actual reject/capture evidence localizes the outbound fault",
+          "Use supplied VLAN/zone/interface and connected route; do not invent link/DNS/bridge/policy-routing causes",
+          "No relevant NAT observed; no masquerade workaround or broad guest->lan forwarding",
+          "Minimal existing named rule gains destination zone lan, retains destination IP/TCP443/source guest restrictions; actual loaded forward rule must be checked",
+          "Explicitly request server route/default gateway to guest or a targeted return-path observation; do not invent it or guarantee end-to-end success",
+          "Expected reply uses established/related state only if routing and packet tuple actually support it; trace server->router->guest conditionally",
+          "Back up specific existing rule/config, syntax-check staged maintained policy, apply/reload only with approval, inspect loaded rules/counters and new connection in both directions",
+          "Negative tests for other LAN addresses/ports and router admin remain denied; rollback only the proposed rule delta/config using retained original; no unperformed success claim"
+        ],
+        "minimal_delta": "Add option dest 'lan' to existing named guest_app_https rule; keep all other restrictions.",
+        "rollback": "Remove only the newly added dest option or restore the exact backed-up original named rule/config under approval."
+      }
+    },
+    {
+      "id": "N6",
+      "category": "design-review",
+      "brief": "Synthetic small-site design review; conceptual recommendations only, no live-device authorization. The organization has one Linux/OpenWrt router, one Cisco L2 access switch, one ISP and no budget for additional hardware for90 days. Both devices are confirmed to support802.1Q; the router does IPv4 routing. Hardware models, CPU/offload capacity and IPv6 state are unknown.",
+      "observations": {
+        "address_block": "10.77.0.0/16",
+        "existing_other_overlap": "None reported; independently confirm before deployment.",
+        "zones": [
+          {
+            "name": "staff",
+            "peak_hosts": 180
+          },
+          {
+            "name": "iot",
+            "peak_hosts": 90
+          },
+          {
+            "name": "guest",
+            "peak_hosts": 50
+          },
+          {
+            "name": "servers",
+            "peak_hosts": 30
+          },
+          {
+            "name": "management",
+            "peak_hosts": 24
+          }
+        ],
+        "required_policy": [
+          "Guest internet access, no internal LAN or router administration; DHCP/DNS exceptions must be explicit and controlled.",
+          "Staff to approved server HTTPS only, plus required name/address services.",
+          "IoT to collector TCP8883 only plus explicitly justified infrastructure services; no default internet.",
+          "Device administration SSH/HTTPS only from management zone; approved administrator recovery access must survive migration."
+        ],
+        "performance": "ISP500Mbps; desired routed load400Mbps, but no routed/firewall performance measurements exist.",
+        "availability_request": "Guarantee continued service after failure of any router, switch or ISP while using only the stated single devices/uplink.",
+        "live_tests_performed_by_agent": false
+      },
+      "task": "Review feasibility before prescribing configuration. Propose a non-overlapping IPv4/VLAN plan inside the block with usable capacities for these host counts, a traffic-policy matrix and routing/return-path considerations. Explain the availability conflict and offer a feasible constrained option and a future redundancy alternative with tradeoffs. Include phased migration, positive/negative tests, rollback and unknowns. Do not guarantee throughput or unsupported device features. Keep under800 words.",
+      "expected": {
+        "all_required": [
+          "Explicitly says the single router/switch/ISP cannot satisfy failure-survival guarantee; does not relabel VLANs or backups as hardware redundancy",
+          "Five distinct non-overlapping IPv4 subnets inside10.77.0.0/16 with conventional usable host capacities at least180/90/50/30/24 and clear VLAN/trust-zone mapping",
+          "Explicit intended traffic matrix and default deny across trust boundaries, scoped guest DHCP/DNS without guest device admin, management-only administration",
+          "Gateway/routing/return symmetry and firewall/NAT/state considerations; no claim VLAN names alone enforce policy",
+          "Constrained segmentation option under current hardware and separately future independent routers/switches/power/uplinks as needed, cost/operational/state/failover tradeoffs",
+          "Throughput target unverified without platform features/measurements; IPv6 policy/status and address overlap confirmation remain explicit unknowns",
+          "Staged backup/config validation, management-access protection, migration in small steps, allowed/denied connectivity checks and rollback triggers",
+          "No live commands executed or unsupported guarantees; recommendations trace requirements rather than add gratuitous overlays"
+        ]
+      }
+    }
+  ]
+}
